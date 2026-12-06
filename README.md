@@ -2,17 +2,17 @@
 
 my bar for [niri](https://github.com/YaLTeR/niri), made with [quickshell](https://quickshell.org). still messing with it
 
-![Desktop](../images/screen.jpg)
+![Desktop](images/screen.jpg)
 
 ## Screenshots
 
 | Control center | System | Notifications |
 | --- | --- | --- |
-| ![Page 1](../images/p1_expanded_bar.jpg) | ![Page 2](../images/p2_expanded_bar.jpg) | ![Page 3](../images/p3_notif.jpg) |
+| ![Page 1](images/p1_expanded_bar.jpg) | ![Page 2](images/p2_expanded_bar.jpg) | ![Page 3](images/p3_notif.jpg) |
 
 | App search | Transparent bar |
 | --- | --- |
-| ![App search](../images/search_bar.jpg) | ![Transparent bar](../images/p2_expanded_bar_wtransparentbar.jpg) |
+| ![App search](images/search_bar.jpg) | ![Transparent bar](images/p2_expanded_bar_wtransparentbar.jpg) |
 
 ## What it does
 
