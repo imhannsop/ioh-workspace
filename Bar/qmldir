@@ -1,0 +1,13 @@
+module Bar
+singleton Theme 1.0 Theme.qml
+AppSearch 1.0 AppSearch.qml
+DarkSurface 1.0 DarkSurface.qml
+ScreenBorder 1.0 ScreenBorder.qml
+TopBar 1.0 TopBar.qml
+WorkspaceIndicator 1.0 WorkspaceIndicator.qml
+ControlCenterPanel 1.0 ControlCenterPanel.qml
+BarButton 1.0 BarButton.qml
+ControlCenterSecondPage 1.0 ControlCenterSecondPage.qml
+WallpaperTone 1.0 WallpaperTone.qml
+singleton BarSettings 1.0 BarSettings.qml
+ControlCenterNotificationsPage 1.0 ControlCenterNotificationsPage.qml
