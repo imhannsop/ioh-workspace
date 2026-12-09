@@ -153,6 +153,25 @@ PanelWindow {
     // Full-width menu bar; the black notch stays centred on top of it
     property real menuBarHeight: 32
     property real menuSidePadding: 10
+
+    // Screen border (BarSettings): 0 = off, 1 = on, eased with the niri curve.
+    // The menu bar insets itself by the border on top/left/right and the notch
+    // drops under the border's inner edge, so its shoulders meet it seamlessly.
+    property real borderProgress: BarSettings.screenBorder ? 1 : 0
+    Behavior on borderProgress {
+        NumberAnimation { duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: window.niriCurve }
+    }
+    readonly property real borderInset: BarSettings.screenBorderWidth * borderProgress
+    // Side padding that keeps a BarButton's top corner clear of the border's
+    // rounded inner corner (plus the usual breathing room), never less than normal
+    readonly property real borderCornerPadding: {
+        var r = BarSettings.screenBorderRadius
+        var gap = Math.max(0, (menuBarHeight - 24) / 2)  // BarButton is 24 px tall
+        var intrusion = gap < r ? r - Math.sqrt(r * r - (r - gap) * (r - gap)) : 0
+        return Math.max(menuSidePadding, Math.ceil(intrusion) + 6)
+    }
+    readonly property real menuContentPadding: menuSidePadding
+        + (borderCornerPadding - menuSidePadding) * borderProgress
     property real menuFontSize: Theme.menuTextSize
     property real menuIconSize: Theme.menuIconSize
 
@@ -267,9 +286,11 @@ PanelWindow {
     // Fixed height: the surface never resizes while the notch morphs
     implicitHeight: Math.max(searchMaxHeight, expandedHeight
                    + Math.max(0, expandedHeight - collapsedHeight) * expansionOvershootMargin)
+                   + (BarSettings.screenBorder ? BarSettings.screenBorderWidth : 0)
 
     color: "transparent"
-    exclusiveZone: menuBarHeight
+    // Target value (not the animated inset) so windows reflow once per toggle
+    exclusiveZone: menuBarHeight + (BarSettings.screenBorder ? BarSettings.screenBorderWidth : 0)
 
     // Adaptive light/dark palette for the menu bar (the notch itself stays black)
     // Bar tone follows this monitor's wallpaper; the system scheme is the fallback
@@ -849,7 +870,7 @@ PanelWindow {
 
         states: [
             State { name: "shown"; PropertyChanges { target: fullscreenSlide; y: 0 } },
-            State { name: "hidden"; PropertyChanges { target: fullscreenSlide; y: -(window.barHeight + window.notchRadius) } }
+            State { name: "hidden"; PropertyChanges { target: fullscreenSlide; y: -(window.barHeight + window.notchRadius + window.borderInset) } }
         ]
 
         transitions: [
@@ -890,6 +911,9 @@ PanelWindow {
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
+            anchors.topMargin: window.borderInset
+            anchors.leftMargin: window.borderInset
+            anchors.rightMargin: window.borderInset
             height: window.menuBarHeight
 
             // Space each side may use without reaching the collapsed notch
@@ -914,7 +938,7 @@ PanelWindow {
             Row {
                 id: leftGroup
                 anchors.left: parent.left
-                anchors.leftMargin: window.menuSidePadding
+                anchors.leftMargin: window.menuContentPadding
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 6
 
@@ -953,7 +977,7 @@ PanelWindow {
                     readonly property var toplevel: ToplevelManager.activeToplevel
                     readonly property string appId: toplevel?.appId ?? ""
                     readonly property var entry: appId ? DesktopEntries.heuristicLookup(appId) : null
-                    readonly property real maxWidth: menuBar.sideLimit - window.menuSidePadding
+                    readonly property real maxWidth: menuBar.sideLimit - window.menuContentPadding
                         - launcherButton.width - wsIndicator.width - 6 - leftGroup.spacing * 3
 
                     text: entry?.name || appId || toplevel?.title || ""
@@ -972,7 +996,7 @@ PanelWindow {
             Row {
                 id: rightGroup
                 anchors.right: parent.right
-                anchors.rightMargin: window.menuSidePadding
+                anchors.rightMargin: window.menuContentPadding
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
 
@@ -1180,6 +1204,7 @@ PanelWindow {
         Item {
             id: barArea
             anchors.top: parent.top
+            anchors.topMargin: window.borderInset
             anchors.horizontalCenter: parent.horizontalCenter
             width: window.barWidth + window.notchRadius * 2
             height: window.barHeight

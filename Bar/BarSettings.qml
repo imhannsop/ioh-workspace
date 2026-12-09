@@ -14,6 +14,9 @@ Singleton {
     property bool doNotDisturb: false
     // Outer screen border (ScreenBorder.qml), independent of the menu bar appearance
     property bool screenBorder: false
+    // Border geometry: ScreenBorder draws it and TopBar insets itself by it
+    readonly property real screenBorderWidth: 5
+    readonly property real screenBorderRadius: 18
     // Dock: desktop-entry ids pinned in order (Dock.qml)
     property var pinnedApps: ["org.gnome.Nautilus", "firefox", "code-oss", "antigravity-ide", "vesktop", "com.obsproject.Studio"]
 

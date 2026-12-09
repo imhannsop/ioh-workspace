@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import "."
 
 PanelWindow {
     id: screenBorder
@@ -21,8 +22,8 @@ PanelWindow {
     mask: Region {}
 
     property color borderColor: "#000000"
-    property real borderWidth: 5
-    property real innerRadius: 18
+    readonly property real borderWidth: BarSettings.screenBorderWidth
+    readonly property real innerRadius: BarSettings.screenBorderRadius
 
     Canvas {
         id: borderCanvas
