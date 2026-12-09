@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Controls as QQC
 import "."
 
 Item {
@@ -17,7 +18,9 @@ Item {
     property bool airplaneOn: false
     property bool wifiOn: false
     property bool bluetoothOn: false
-    property bool hotspotOn: false
+    property bool remoteOn: false          // linux-remote service up and answering
+    property bool remoteBusy: false        // start/stop in flight
+    property string remoteUrl: ""
     property bool dndActive: false
     property bool darkMode: true
     property bool recording: false         // OBS is recording
@@ -35,7 +38,7 @@ Item {
     signal airplaneClicked()
     signal wifiClicked()
     signal bluetoothClicked()
-    signal hotspotClicked()
+    signal remoteClicked()
     signal dndClicked()
     signal darkModeClicked()
     signal brightnessMoved(real value)
@@ -729,43 +732,24 @@ Item {
                 width: connect.d
                 height: width
                 colors: pal
-                glyph: ""
+                glyph: "\uf10b"
                 iconSize: root.iconSize
-                active: root.hotspotOn
-                onClicked: root.hotspotClicked()
+                active: root.remoteOn
+                onClicked: root.remoteClicked()
 
-                Canvas {
-                    anchors.centerIn: parent
-                    width: parent.iconSize * 1.2
-                    height: width
-                    z: 1
-                    antialiasing: true
-                    property color iconColor: parent.iconColor
+                // Dimmed while the service is starting or stopping
+                opacity: root.remoteBusy ? 0.6 : 1
+                Behavior on opacity { Ease {} }
 
-                    Behavior on iconColor { Tint {} }
-                    onIconColorChanged: requestPaint()
-                    onWidthChanged: requestPaint()
-                    onHeightChanged: requestPaint()
-                    Component.onCompleted: requestPaint()
-
-                    onPaint: {
-                        var ctx = getContext("2d")
-                        ctx.reset()
-                        ctx.strokeStyle = iconColor
-                        ctx.fillStyle = iconColor
-                        ctx.lineWidth = Math.max(1.5, width * 0.12)
-                        ctx.lineCap = "round"
-
-                        var centerX = width / 2
-                        var centerY = height * 0.6
-                        for (var index = 0; index < 3; index++) {
-                            ctx.beginPath()
-                            ctx.arc(centerX, centerY, width * (0.16 + index * 0.13), Math.PI * 0.75, Math.PI * 2.25)
-                            ctx.stroke()
-                        }
-
-                    }
-                }
+                Accessible.name: "Remote"
+                QQC.ToolTip.visible: hovered
+                QQC.ToolTip.delay: 500
+                QQC.ToolTip.text: root.remoteOn && root.remoteUrl !== "" ? "Remote: " + root.remoteUrl
+                                : root.remoteBusy ? (root.remoteOn ? "Stopping Remote…" : "Starting Remote…")
+                                : "Remote"
+                QQC.ToolTip.toolTip.font.family: Theme.fontFamily
+                QQC.ToolTip.toolTip.font.styleName: Theme.styleName(Theme.weightRegular)
+                QQC.ToolTip.toolTip.font.italic: false
             }
 
             Disc {
