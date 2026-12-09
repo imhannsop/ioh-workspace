@@ -60,7 +60,7 @@ PanelWindow {
 
     // ── State ───────────────────────────────────────────────────────────────
     property bool open: false
-    // Opened from the keyboard (Super tap / IPC): stays up regardless of hover
+    // Opened from the keyboard (Mod+E in niri / IPC): stays up regardless of hover
     // until Esc, another toggle, or launching an app
     property bool keyboardOpen: false
     property real progress: 0
@@ -150,7 +150,7 @@ PanelWindow {
         dock.releaseKeyboard()
     }
 
-    // ── Keyboard toggle (Super tap via SuperTap.py, or `qs ipc call dock toggle`)
+    // ── Keyboard toggle (Mod+E, bound in niri to `qs ipc call dock toggle <output>`)
     function toggle() {
         if (dock.fullscreenActive) return
         if (dock.open) {

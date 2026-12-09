@@ -77,17 +77,6 @@ ShellRoot {
         }
     }
 
-    // Standalone Super tap (niri has no modifier-only binds): prints the
-    // focused output's name on each tap. Reads input without grabbing it.
-    Process {
-        command: ["python3", decodeURIComponent(Qt.resolvedUrl("SuperTap.py").toString().replace(/^file:\/\//, ""))]
-        running: true
-        stdout: SplitParser {
-            splitMarker: "\n"
-            onRead: data => shell.toggleDock(data.trim())
-        }
-    }
-
     // Outer screen border, toggled from Page 2 (persisted in BarSettings).
     // Not created at all while off.
     LazyLoader {
