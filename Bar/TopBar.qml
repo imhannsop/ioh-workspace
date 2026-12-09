@@ -795,8 +795,57 @@ PanelWindow {
     }
 
     property bool wifiOn: true
-    property bool bluetoothOn: true
-    property bool hotspotOn: false
+    property bool bluetoothOn: false     // off by default; the adapter is powered off on load
+
+    // Remote toggle: the linux-remote app (Vite + Node backend) run by the
+    // linux-remote-dev user service. remoteOn follows RemoteStatus.sh, so it
+    // turns blue only once both servers answer.
+    readonly property string remoteUnit: "linux-remote-dev.service"
+    property bool remoteOn: false
+    property bool remoteBusy: false
+    property bool remoteWant: false
+    property string remoteUrl: ""
+    property int remoteWaitTicks: 0
+
+    function toggleRemote() {
+        if (window.remoteBusy) return
+        window.remoteWant = !window.remoteOn
+        window.remoteBusy = true
+        window.remoteWaitTicks = 0
+        Quickshell.execDetached(["systemctl", "--user", window.remoteWant ? "start" : "stop", window.remoteUnit])
+    }
+
+    function handleRemoteStatus(line) {
+        var parts = line.trim().split(" ")
+        var ready = parts[0] === "ready"
+        window.remoteOn = ready
+        window.remoteUrl = ready && parts.length > 1 ? parts[1] : ""
+        if (!window.remoteBusy) return
+        if (window.remoteWant ? ready : parts[0] === "inactive") {
+            window.remoteBusy = false
+        } else if (++window.remoteWaitTicks > 50) {
+            // ~30 s without the expected state: give up, and don't leave a
+            // half-started service crash-looping in the background
+            window.remoteBusy = false
+            if (window.remoteWant)
+                Quickshell.execDetached(["systemctl", "--user", "stop", window.remoteUnit])
+        }
+    }
+
+    Process {
+        id: remoteProbe
+        command: ["sh", decodeURIComponent(Qt.resolvedUrl("RemoteStatus.sh").toString().replace(/^file:\/\//, ""))]
+        stdout: StdioCollector { onStreamFinished: window.handleRemoteStatus(text) }
+    }
+
+    Timer {
+        interval: window.remoteBusy ? 600 : 4000
+        repeat: true
+        triggeredOnStart: true
+        running: window.remoteBusy || window.expanded
+        onTriggered: if (!remoteProbe.running) remoteProbe.running = true
+    }
+
     property bool darkMode: true
     property real brightness: 0.5
 
@@ -866,6 +915,8 @@ PanelWindow {
     Component.onCompleted: {
         for (var notification of notificationServer.trackedNotifications.values)
             window.addNotification(notification)
+        // Start with Bluetooth off so the toggle and the adapter agree
+        Quickshell.execDetached(["bluetoothctl", "power", "off"])
     }
 
     Item {
@@ -1859,7 +1910,9 @@ PanelWindow {
 
                         wifiOn: window.wifiOn
                         bluetoothOn: window.bluetoothOn
-                        hotspotOn: window.hotspotOn
+                        remoteOn: window.remoteOn
+                        remoteBusy: window.remoteBusy
+                        remoteUrl: window.remoteUrl
                         dndActive: window.doNotDisturb
                         darkMode: window.darkMode
                         recording: window.obsRecordingActive
@@ -1882,7 +1935,7 @@ PanelWindow {
                             window.bluetoothOn = !window.bluetoothOn
                             Quickshell.execDetached(["bluetoothctl", "power", window.bluetoothOn ? "on" : "off"])
                         }
-                        onHotspotClicked: window.hotspotOn = !window.hotspotOn
+                        onRemoteClicked: window.toggleRemote()
                         onDndClicked: BarSettings.setDoNotDisturb(!BarSettings.doNotDisturb)
                         onDarkModeClicked: {
                             window.darkMode = !window.darkMode
