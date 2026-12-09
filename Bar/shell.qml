@@ -77,6 +77,105 @@ ShellRoot {
         }
     }
 
+    // linux-remote: dock / notch control and live state for the phone remote
+    signal remoteStateChanged(string json)
+    // Cancel in the pairing dialog: the backend invalidates the code
+    signal remotePairingCancelled(string requestId)
+
+    PairingDialog {
+        id: pairingDialog
+        onCancelled: requestId => shell.remotePairingCancelled(requestId)
+    }
+
+    function remoteInstance(screenName: string): var {
+        var fallback = null
+        for (var i = 0; i < bars.instances.length; i++) {
+            var inst = bars.instances[i]
+            if (!fallback) fallback = inst
+            if (inst.modelData.name === screenName) return inst
+        }
+        return fallback
+    }
+
+    function remoteState(screenName: string): string {
+        var inst = shell.remoteInstance(screenName)
+        if (!inst) return "{}"
+        return JSON.stringify({ screen: inst.modelData.name, dock: inst.dock.open, notch: inst.bar.expanded })
+    }
+
+    function remoteApply(screenName: string, target: string, op: string): string {
+        var inst = shell.remoteInstance(screenName)
+        if (!inst) return "{}"
+        if (target === "dock") {
+            var want = op === "toggle" ? !inst.dock.open : op === "open"
+            if (want !== inst.dock.open) {
+                if (want) inst.dock.toggle()
+                else inst.dock.dismiss()
+            }
+        } else if (target === "notch") {
+            inst.bar.expanded = op === "toggle" ? !inst.bar.expanded : op === "open"
+        }
+        return shell.remoteState(screenName)
+    }
+
+    IpcHandler {
+        target: "remote"
+
+        function dock(screenName: string, op: string): string { return shell.remoteApply(screenName, "dock", op) }
+        function notch(screenName: string, op: string): string { return shell.remoteApply(screenName, "notch", op) }
+        function state(screenName: string): string { return shell.remoteState(screenName) }
+    }
+
+    IpcHandler {
+        target: "pairing"
+
+        function dismiss(): void { pairingDialog.dismiss() }
+        function cancel(): void { pairingDialog.cancel() }
+        function isOpen(): bool { return pairingDialog.open }
+    }
+
+    // Started just after load: on a hot reload the outgoing config removes the
+    // socket path while it tears down, after this one has created it
+    Timer {
+        id: remoteSocketDelay
+        interval: 500
+        running: true
+    }
+
+    SocketServer {
+        active: !remoteSocketDelay.running
+        path: Quickshell.env("XDG_RUNTIME_DIR") + "/quickshell-remote.sock"
+        handler: Socket {
+            id: remoteClient
+
+            function send(json: string): void {
+                remoteClient.write(json + "\n")
+                remoteClient.flush()
+            }
+
+            function sendPairingCancel(requestId: string): void { remoteClient.send(JSON.stringify({ pair: "cancel", id: requestId })) }
+
+            parser: SplitParser {
+                onRead: line => {
+                    var msg
+                    try { msg = JSON.parse(line) } catch (e) { return }
+                    if ("pairing" in msg) pairingDialog.update(msg.pairing, msg.screen || "")
+                    if (msg.target) shell.remoteApply(msg.screen || "", msg.target, msg.op || "toggle")
+                    remoteClient.send(shell.remoteState(msg.screen || ""))
+                }
+            }
+
+            Component.onCompleted: {
+                shell.remoteStateChanged.connect(remoteClient.send)
+                shell.remotePairingCancelled.connect(remoteClient.sendPairingCancel)
+            }
+            Component.onDestruction: {
+                shell.remoteStateChanged.disconnect(remoteClient.send)
+                shell.remotePairingCancelled.disconnect(remoteClient.sendPairingCancel)
+            }
+        }
+    }
+
     // Outer screen border, toggled from Page 2 (persisted in BarSettings).
     // Not created at all while off.
     LazyLoader {
@@ -92,6 +191,8 @@ ShellRoot {
             required property var modelData
             property alias bar: topBar
             property alias dock: screenDock
+            readonly property string remoteKey: screenDock.open + ":" + topBar.expanded
+            onRemoteKeyChanged: shell.remoteStateChanged(shell.remoteState(modelData.name))
 
             TopBar {
                 id: topBar
