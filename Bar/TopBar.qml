@@ -434,7 +434,7 @@ PanelWindow {
         presentPeek(item)
     }
 
-    // Anticipation: a red bell rings inside the stationary idle notch (360 ms); it then
+    // Anticipation: a red bell rings inside the stationary idle notch (700 ms); it then
     // becomes the origin of the reveal and travels with it (see peekBell / peekReveal)
     property bool peekRinging: false
     property var ringingItem: null
@@ -1532,15 +1532,24 @@ PanelWindow {
                     NumberAnimation { target: peekBell; property: "ringIn"; from: 0; to: 1; duration: 90; easing.type: Easing.OutCubic }
                     NumberAnimation { target: peekBell; property: "ringScale"; from: 0.6; to: 1.12; duration: 110; easing.type: Easing.OutCubic }
                     SequentialAnimation {
+                        // 700 ms in total: 50 + 595 of decaying swings + 55 to settle
                         PauseAnimation { duration: 50 }
                         NumberAnimation { target: peekBell; property: "rotation"; to: -16; duration: 55; easing.type: Easing.OutSine }
-                        NumberAnimation { target: peekBell; property: "rotation"; to: 13; duration: 65; easing.type: Easing.InOutSine }
-                        NumberAnimation { target: peekBell; property: "rotation"; to: -8; duration: 60; easing.type: Easing.InOutSine }
-                        NumberAnimation { target: peekBell; property: "rotation"; to: 4; duration: 55; easing.type: Easing.InOutSine }
-                        NumberAnimation { target: peekBell; property: "rotation"; to: 0; duration: 45; easing.type: Easing.OutSine }
+                        NumberAnimation { target: peekBell; property: "rotation"; to: 14; duration: 65; easing.type: Easing.InOutSine }
+                        NumberAnimation { target: peekBell; property: "rotation"; to: -12; duration: 65; easing.type: Easing.InOutSine }
+                        NumberAnimation { target: peekBell; property: "rotation"; to: 10; duration: 65; easing.type: Easing.InOutSine }
+                        NumberAnimation { target: peekBell; property: "rotation"; to: -8; duration: 65; easing.type: Easing.InOutSine }
+                        NumberAnimation { target: peekBell; property: "rotation"; to: 6; duration: 60; easing.type: Easing.InOutSine }
+                        NumberAnimation { target: peekBell; property: "rotation"; to: -4; duration: 60; easing.type: Easing.InOutSine }
+                        NumberAnimation { target: peekBell; property: "rotation"; to: 3; duration: 55; easing.type: Easing.InOutSine }
+                        NumberAnimation { target: peekBell; property: "rotation"; to: -2; duration: 55; easing.type: Easing.InOutSine }
+                        NumberAnimation { target: peekBell; property: "rotation"; to: 1; duration: 50; easing.type: Easing.InOutSine }
+                        NumberAnimation { target: peekBell; property: "rotation"; to: 0; duration: 55; easing.type: Easing.OutSine }
                     }
                     SequentialAnimation {
                         PauseAnimation { duration: 110 }
+                        NumberAnimation { target: peekBell; property: "ringScale"; to: 1.05; duration: 200; easing.type: Easing.InOutSine }
+                        PauseAnimation { duration: 190 }
                         NumberAnimation { target: peekBell; property: "ringScale"; to: 1.0; duration: 200; easing.type: Easing.InOutSine }
                     }
                     SequentialAnimation {
