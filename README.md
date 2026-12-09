@@ -1,47 +1,90 @@
-# Bar
+# Linux Remote
 
-my bar for [niri](https://github.com/YaLTeR/niri), made with [quickshell](https://quickshell.org). still messing with it
+A self-hosted remote control for Linux that lets me control my laptop from my phone over a local network.
 
-![Desktop](images/screen.jpg)
+I originally built this for my personal Niri and Quickshell setup because I wanted a remote that works with my desktop environment without relying on external services.
 
-## Screenshots
+## Features
 
-| Control center | System | Notifications |
-| --- | --- | --- |
-| ![Page 1](images/p1_expanded_bar.jpg) | ![Page 2](images/p2_expanded_bar.jpg) | ![Page 3](images/p3_notif.jpg) |
+- Brightness, volume, and media controls
+- Full 75% virtual keyboard with multi-touch support
+- Floating trackpad with mouse and scroll gestures
+- Expandable keyboard shortcuts
+- Live typing preview
+- Portrait and landscape layouts
+- Niri workspace switching
+- Quickshell notch and dock controls
+- Six-digit device pairing
+- Real-time connection status and latency monitoring
 
-| App search | Transparent bar |
-| --- | --- |
-| ![App search](images/search_bar.jpg) | ![Transparent bar](images/p2_expanded_bar_wtransparentbar.jpg) |
+## Tech Stack
 
-## What it does
+- React and TypeScript
+- Vite
+- Tailwind CSS
+- Node.js and Express
+- WebSocket
+- Linux uinput
+- Niri and Quickshell
 
-- workspaces, clock, media, volume, battery, brightness
-- click the bar and it opens a control center (3 pages, super+1 / super+2 to switch)
-- app search, also does clipboard history and lock/suspend/shutdown
-- record with obs straight from the bar
-- colors follow the wallpaper
-- transparent bar, screen border and dnd toggles
+## Requirements
 
-## Needs
+- Linux
+- Node.js
+- pnpm
+- brightnessctl
+- playerctl
+- PipeWire / WirePlumber
+- ydotool or a compatible uinput handler
 
-- quickshell, niri
-- python3 (for the obs stuff, websocket has to be on)
-- brightnessctl, cliphist, wl-clipboard
-- cava (notch audio visualizer)
-- Fonts: Ubuntu, Font Awesome 6 Free, Symbols Nerd Font
+Niri and Quickshell are required for their respective desktop integrations.
 
-## Run it
+## Getting Started
 
-```sh
-qs -p ~/.config/quickshell/Bar
+Install the dependencies:
+
+```bash
+pnpm install
 ```
 
-bind these in niri:
+Start the frontend:
 
-```sh
-qs ipc call app-search toggle <screen>
-qs ipc call notch pageOrWorkspace <index>
+```bash
+pnpm dev --host 0.0.0.0
 ```
 
-settings get saved in `~/.local/state/quickshell/bar-settings.json`.
+Start the backend using the server script defined in `package.json`.
+
+Find your laptop's local IP address:
+
+```bash
+ip -4 -br addr
+```
+
+Connect your phone to the same network and open:
+
+```text
+http://<local-ip>:5173
+```
+
+Request a pairing code and enter the code displayed on your laptop.
+
+## How It Works
+
+The frontend communicates with a local Node.js server through a persistent WebSocket connection. The server translates incoming events into native Linux commands and keyboard or mouse input.
+
+Everything runs locally. No cloud services, external accounts, or databases are required.
+
+## Quickshell Integration
+
+The project is designed to integrate with my custom Quickshell configuration, including a Remote toggle for starting and stopping the server and a centered pairing dialog.
+
+## Security
+
+Linux Remote is intended for trusted local networks. Device pairing is required before accessing remote controls.
+
+Do not expose the server directly to the public internet. Use HTTPS for regular use, especially when transmitting keyboard input.
+
+## Project Status
+
+This is an ongoing personal project built around my own desktop setup. Compatibility with other Linux desktop environments may vary.
