@@ -33,11 +33,17 @@ PanelWindow {
     readonly property real kappa: 0.5523         // cubic Bézier quarter-circle factor
 
     // ── Motion ──────────────────────────────────────────────────────────────
-    // niri's config defines no custom curves (only `slowdown 1.5`), so every
-    // transition uses cubic-bezier(0.22, 1, 0.36, 1): fast start, long soft
-    // settle, no overshoot. BezierSpline takes [c1x, c1y, c2x, c2y, 1, 1].
-    readonly property var motionCurve: [0.22, 1, 0.36, 1, 1, 1]
-    readonly property int motionDuration: 400    // full idle ↔ open travel
+    // niri's own defaults (the config overrides no curves): window-open is
+    // 150 ms ease-out-expo, window-close 150 ms ease-out-quad, both scaled by the
+    // config's `slowdown 1.5`. BezierSpline takes [c1x, c1y, c2x, c2y, 1, 1].
+    readonly property real niriSlowdown: 1.5
+    readonly property var openCurve: [0.16, 1, 0.3, 1, 1, 1]          // ease-out-expo
+    readonly property var closeCurve: [0.25, 0.46, 0.45, 0.94, 1, 1]  // ease-out-quad
+    readonly property int openDuration: Math.round(150 * niriSlowdown)
+    readonly property int closeDuration: Math.round(150 * niriSlowdown)
+    // Small UI touches (hover, tooltip) use the open curve
+    readonly property var motionCurve: openCurve
+    readonly property int motionDuration: openDuration
 
     readonly property var apps: buildApps()
     readonly property int pinnedCount: {
@@ -184,7 +190,7 @@ PanelWindow {
         id: closeAnim
         target: dock; property: "progress"; to: 0
         easing.type: Easing.BezierSpline
-        easing.bezierCurve: dock.motionCurve
+        easing.bezierCurve: dock.closeCurve
     }
 
     function setOpen(value) {
@@ -192,12 +198,12 @@ PanelWindow {
         dock.open = value
         if (value) {
             closeAnim.stop()
-            openAnim.duration = Math.max(120, dock.motionDuration * (1 - dock.progress))
+            openAnim.duration = Math.max(80, dock.openDuration * (1 - dock.progress))
             openAnim.start()
         } else {
             openAnim.stop()
             dock.hoveredIndex = -1
-            closeAnim.duration = Math.max(120, dock.motionDuration * dock.progress)
+            closeAnim.duration = Math.max(80, dock.closeDuration * dock.progress)
             closeAnim.start()
         }
     }
@@ -205,7 +211,7 @@ PanelWindow {
     // A short dwell, so brushing past the bottom edge doesn't pop the dock
     Timer {
         id: openDelay
-        interval: 70
+        interval: 40
         onTriggered: dock.setOpen(true)
     }
 
