@@ -14,3 +14,5 @@ ControlCenterNotificationsPage 1.0 ControlCenterNotificationsPage.qml
 SystemTrayRow 1.0 SystemTrayRow.qml
 Dock 1.0 Dock.qml
 singleton DockIcons 1.0 DockIcons.qml
+singleton AudioSpectrum 1.0 AudioSpectrum.qml
+AudioVisualizer 1.0 AudioVisualizer.qml

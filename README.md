@@ -28,6 +28,7 @@ my bar for [niri](https://github.com/YaLTeR/niri), made with [quickshell](https:
 - quickshell, niri
 - python3 (for the obs stuff, websocket has to be on)
 - brightnessctl, cliphist, wl-clipboard
+- cava (notch audio visualizer)
 - Fonts: Ubuntu, Font Awesome 6 Free, Symbols Nerd Font
 
 ## Run it

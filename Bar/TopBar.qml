@@ -1643,6 +1643,19 @@ PanelWindow {
                 }
             }
 
+            // Live CAVA bars on the right side of the idle notch (same spot the bell rings in,
+            // so they step aside while it does). Input-transparent: clicks reach the notch.
+            AudioVisualizer {
+                x: barArea.width / 2 + window.collapsedWidth / 2 - 16 - width
+                y: (window.collapsedHeight - height) / 2
+                width: implicitWidth
+                height: implicitHeight
+                z: 4
+                curve: window.niriCurve
+                allowed: barArea.state === "collapsed" && !window.peekRinging
+                         && !window.searchClosing && window.expandedContentOpacity < 0.01
+            }
+
             HoverHandler {
                 id: barHover
                 onHoveredChanged: {
