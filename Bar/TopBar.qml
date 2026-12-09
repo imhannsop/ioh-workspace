@@ -976,6 +976,13 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
 
+                SystemTrayRow {
+                    anchors.verticalCenter: parent.verticalCenter
+                    parentWindow: window
+                    hoverColor: barTheme.hover
+                    iconSize: window.menuIconSize + 2
+                }
+
                 BarButton {
                     id: statusButton
                     anchors.verticalCenter: parent.verticalCenter

@@ -1,3 +1,4 @@
+//@ pragma UseQApplication
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -57,6 +58,36 @@ ShellRoot {
         }
     }
 
+    // Dock toggle for one output (the first one if the name is empty or unknown)
+    function toggleDock(screenName: string): void {
+        var fallback = null
+        for (var i = 0; i < bars.instances.length; i++) {
+            var inst = bars.instances[i]
+            if (!fallback) fallback = inst.dock
+            if (inst.modelData.name === screenName) { inst.dock.toggle(); return }
+        }
+        if (fallback) fallback.toggle()
+    }
+
+    IpcHandler {
+        target: "dock"
+
+        function toggle(screenName: string): void {
+            shell.toggleDock(screenName)
+        }
+    }
+
+    // Standalone Super tap (niri has no modifier-only binds): prints the
+    // focused output's name on each tap. Reads input without grabbing it.
+    Process {
+        command: ["python3", decodeURIComponent(Qt.resolvedUrl("SuperTap.py").toString().replace(/^file:\/\//, ""))]
+        running: true
+        stdout: SplitParser {
+            splitMarker: "\n"
+            onRead: data => shell.toggleDock(data.trim())
+        }
+    }
+
     // Outer screen border, toggled from Page 2 (persisted in BarSettings).
     // Not created at all while off.
     LazyLoader {
@@ -71,6 +102,7 @@ ShellRoot {
             id: screenContainer
             required property var modelData
             property alias bar: topBar
+            property alias dock: screenDock
 
             TopBar {
                 id: topBar
@@ -78,6 +110,11 @@ ShellRoot {
                 appSearchOpen: shell.isAppLauncherOpen(screenContainer.modelData.name)
                 onAppSearchCloseRequested: shell.closeAppLauncher(screenContainer.modelData.name)
                 onAppSearchToggleRequested: shell.toggleAppLauncher(screenContainer.modelData.name)
+            }
+
+            Dock {
+                id: screenDock
+                modelData: screenContainer.modelData
             }
         }
     }

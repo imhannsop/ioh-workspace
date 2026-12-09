@@ -11,3 +11,6 @@ ControlCenterSecondPage 1.0 ControlCenterSecondPage.qml
 WallpaperTone 1.0 WallpaperTone.qml
 singleton BarSettings 1.0 BarSettings.qml
 ControlCenterNotificationsPage 1.0 ControlCenterNotificationsPage.qml
+SystemTrayRow 1.0 SystemTrayRow.qml
+Dock 1.0 Dock.qml
+singleton DockIcons 1.0 DockIcons.qml

@@ -14,6 +14,8 @@ Singleton {
     property bool doNotDisturb: false
     // Outer screen border (ScreenBorder.qml), independent of the menu bar appearance
     property bool screenBorder: false
+    // Dock: desktop-entry ids pinned in order (Dock.qml)
+    property var pinnedApps: ["org.gnome.Nautilus", "firefox", "code-oss", "antigravity-ide", "vesktop", "com.obsproject.Studio"]
 
     readonly property string path: Quickshell.env("HOME") + "/.local/state/quickshell/bar-settings.json"
 
@@ -35,11 +37,26 @@ Singleton {
         root.save()
     }
 
+    function isPinned(id) {
+        return root.pinnedApps.indexOf(id) >= 0
+    }
+
+    function togglePinned(id) {
+        if (!id) return
+        var list = root.pinnedApps.slice()
+        var i = list.indexOf(id)
+        if (i >= 0) list.splice(i, 1)
+        else list.push(id)
+        root.pinnedApps = list
+        root.save()
+    }
+
     function save() {
         settingsFile.setText(JSON.stringify({
             transparentMenuBar: root.transparentMenuBar,
             doNotDisturb: root.doNotDisturb,
-            screenBorder: root.screenBorder
+            screenBorder: root.screenBorder,
+            pinnedApps: root.pinnedApps
         }, null, 2) + "\n")
     }
 
@@ -49,6 +66,7 @@ Singleton {
             root.transparentMenuBar = !!saved.transparentMenuBar
             root.doNotDisturb = !!saved.doNotDisturb
             root.screenBorder = !!saved.screenBorder
+            if (Array.isArray(saved.pinnedApps)) root.pinnedApps = saved.pinnedApps
         } catch (e) {
             // Missing or malformed file: keep defaults
         }
