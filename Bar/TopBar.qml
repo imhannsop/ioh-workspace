@@ -24,6 +24,9 @@ PanelWindow {
             item: barArea
         }
         Region {
+            item: notchTopStrip
+        }
+        Region {
             item: (window.appSearchOpen || window.searchClosing) ? appSearch : null
         }
     }
@@ -544,6 +547,16 @@ PanelWindow {
 
     // Dismiss the current preview (auto-collapse timer cancelled so only one
     // transition runs). Queued previews are dropped with it; all stay in Page 3.
+    // Click on the notch at y (relative to its top edge)
+    function notchClicked(y) {
+        if (window.appSearchOpen) window.appSearchCloseRequested()
+        // A notification on the notch (ringing or shown): a click anywhere on it
+        // dismisses it; only the plain idle notch opens the control center
+        else if (!window.expanded && (window.peeking || window.peekRinging)) window.closePeekPopup()
+        else if (!window.expanded || y < window.expandedHeaderHeight || y > window.expandedHeaderHeight + controlCenter.implicitHeight)
+            window.expanded = !window.expanded
+    }
+
     function closePeekPopup() {
         peekTimer.stop()
         if (window.peekRinging) {
@@ -1201,6 +1214,23 @@ PanelWindow {
             }
         }
 
+        // The strip between the screen top and the notch while the border insets it:
+        // part of the notch for clicks (the border above draws it black)
+        Item {
+            id: notchTopStrip
+            x: barArea.x
+            y: 0
+            width: barArea.width
+            height: window.borderInset
+            visible: height > 0
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: window.notchClicked(0)
+            }
+        }
+
         Item {
             id: barArea
             anchors.top: parent.top
@@ -1476,14 +1506,7 @@ PanelWindow {
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: mouse => {
-                    if (window.appSearchOpen) window.appSearchCloseRequested()
-                    // A notification on the notch (ringing or shown): a click anywhere on it
-                    // dismisses it; only the plain idle notch opens the control center
-                    else if (!window.expanded && (window.peeking || window.peekRinging)) window.closePeekPopup()
-                    else if (!window.expanded || mouse.y < window.expandedHeaderHeight || mouse.y > window.expandedHeaderHeight + controlCenter.implicitHeight)
-                        window.expanded = !window.expanded
-                }
+                onClicked: mouse => window.notchClicked(mouse.y)
             }
 
             // Shared bell: rings in the idle notch, then slides right → left with the
