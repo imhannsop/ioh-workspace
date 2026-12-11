@@ -1,11 +1,11 @@
 #!/bin/sh
 # Status of the linux-remote user service for the notch's Remote toggle.
 # Prints one line: "ready <url>", "starting" or "inactive".
-# Ready means the unit is active, its own processes (not a stray manual
-# `pnpm dev`) listen on the backend and Vite ports, and both answer HTTP.
-unit=linux-remote-dev.service
-backend=3000
-frontend=5173
+# Ready means the unit is active, its own process (not a stray manual
+# `pnpm start`) listens on the port, and it answers. The URL comes from the
+# backend, so it follows Wi-Fi and hotspot changes.
+unit=linux-remote.service
+port=47300
 
 state=$(systemctl --user is-active "$unit")
 case $state in
@@ -20,11 +20,10 @@ owned() {
     return 1
 }
 
-if [ "$state" = active ] && owned $backend && owned $frontend \
-    && curl -sf -o /dev/null --max-time 1 "http://127.0.0.1:$backend/api/health" \
-    && curl -sf -o /dev/null --max-time 1 "http://127.0.0.1:$frontend/"; then
-    ip=$(ip -4 -o route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')
-    echo "ready http://${ip:-localhost}:$frontend"
+if [ "$state" = active ] && owned $port \
+    && health=$(curl -sf --max-time 1 "http://127.0.0.1:$port/api/health" || curl -sfk --max-time 1 "https://127.0.0.1:$port/api/health"); then
+    url=$(printf '%s' "$health" | sed -n 's/.*"url":"\([^"]*\)".*/\1/p')
+    echo "ready ${url:-http://localhost:$port}"
 else
     echo starting
 fi

@@ -64,7 +64,7 @@ ip -4 -br addr
 Connect your phone to the same network and open:
 
 ```text
-http://<local-ip>:5173
+http://<local-ip>:47300
 ```
 
 Request a pairing code and enter the code displayed on your laptop.

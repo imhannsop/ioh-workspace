@@ -797,10 +797,10 @@ PanelWindow {
     property bool wifiOn: true
     property bool bluetoothOn: false     // off by default; the adapter is powered off on load
 
-    // Remote toggle: the linux-remote app (Vite + Node backend) run by the
-    // linux-remote-dev user service. remoteOn follows RemoteStatus.sh, so it
-    // turns blue only once both servers answer.
-    readonly property string remoteUnit: "linux-remote-dev.service"
+    // Remote toggle: the linux-remote production build and backend, run by
+    // the linux-remote user service. remoteOn follows RemoteStatus.sh, so it
+    // turns blue only once the backend answers.
+    readonly property string remoteUnit: "linux-remote.service"
     property bool remoteOn: false
     property bool remoteBusy: false
     property bool remoteWant: false
