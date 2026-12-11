@@ -1795,6 +1795,9 @@ PanelWindow {
 
                 property int currentPage: 0
                 readonly property int pageCount: 3
+                // Gap between neighbouring pages, so they never look attached mid-swipe
+                readonly property real pageSpacing: 16
+                readonly property real pageStride: width + pageSpacing
                 property real dragOffset: 0
                 property real wheelAccum: 0
 
@@ -1892,13 +1895,13 @@ PanelWindow {
 
                 Item {
                     id: pageStrip
-                    width: controlPager.width * controlPager.pageCount
+                    width: controlPager.pageStride * controlPager.pageCount - controlPager.pageSpacing
                     height: controlPager.height
-                    x: -controlPager.currentPage * controlPager.width + controlPager.dragOffset
+                    x: -controlPager.currentPage * controlPager.pageStride + controlPager.dragOffset
 
                     Behavior on x {
                         enabled: !pageDrag.active && controlPager.visible && !controlPager.jumping
-                        NumberAnimation { duration: 340; easing.type: Easing.BezierSpline; easing.bezierCurve: window.niriCurve }
+                        NumberAnimation { duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: window.niriCurve }
                     }
 
                     ControlCenterPanel {
@@ -1965,7 +1968,7 @@ PanelWindow {
 
                     ControlCenterSecondPage {
                         id: controlCenterPage2
-                        x: controlPager.width
+                        x: controlPager.pageStride
                         y: 0
                         width: controlPager.width
                         gap: controlCenter.gap
@@ -1984,7 +1987,7 @@ PanelWindow {
 
                     ControlCenterNotificationsPage {
                         id: controlCenterPage3
-                        x: controlPager.width * 2
+                        x: controlPager.pageStride * 2
                         y: 0
                         width: controlPager.width
                         gap: controlCenter.gap
