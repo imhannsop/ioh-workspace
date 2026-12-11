@@ -292,22 +292,37 @@ PanelWindow {
                    + (BarSettings.screenBorder ? BarSettings.screenBorderWidth : 0)
 
     color: "transparent"
+
+    // Compositor blur behind the menu bar (ext-background-effect; Niri 26.04+).
+    // Compositors without it simply ignore this and show the plain translucent tint.
+    BackgroundEffect.blurRegion: Region {
+        Region {
+            item: window.transparentBar ? null : menuBar
+        }
+    }
+
     // Target value (not the animated inset) so windows reflow once per toggle
     exclusiveZone: menuBarHeight + (BarSettings.screenBorder ? BarSettings.screenBorderWidth : 0)
 
-    // Adaptive light/dark palette for the menu bar (the notch itself stays black)
-    // Bar tone follows this monitor's wallpaper; the system scheme is the fallback
+    // Adaptive light/dark glass for the menu bar (the notch itself stays black).
+    // Palette values live in Theme; WallpaperTone sizes the opacity per wallpaper.
+    // The bar follows the system scheme, and only switches palette when that one
+    // can't reach readable contrast over this wallpaper even at full glass.
     readonly property bool transparentBar: BarSettings.transparentMenuBar
-    readonly property int activeTone: transparentBar ? wallpaperTone.transparentTone : wallpaperTone.tone
-    readonly property bool barDark: activeTone === 1 ? false
-                                  : activeTone === 2 ? true : darkMode
+    readonly property bool barDark: {
+        if (transparentBar && wallpaperTone.transparentTone !== 0) return wallpaperTone.transparentTone === 2
+        if (darkMode) return wallpaperTone.darkReadable || !wallpaperTone.lightReadable
+        return !wallpaperTone.lightReadable && wallpaperTone.darkReadable
+    }
+    readonly property var barPalette: barDark ? Theme.menuBarDark : Theme.menuBarLight
     property real themeDark: barDark ? 1 : 0
-    Behavior on themeDark { NumberAnimation { duration: 420; easing.type: Easing.InOutCubic } }
-    // Background opacity: raised by WallpaperTone on busy wallpapers to keep text readable
-    property real barAlpha: transparentBar ? 0
-                          : wallpaperTone.backgroundAlpha >= 0 ? wallpaperTone.backgroundAlpha
-                          : barDark ? wallpaperTone.darkBaseAlpha : wallpaperTone.lightBaseAlpha
-    Behavior on barAlpha { NumberAnimation { duration: 420; easing.type: Easing.InOutCubic } }
+    Behavior on themeDark { NumberAnimation { duration: Theme.menuBarTransition; easing.type: Easing.InOutCubic } }
+    property real barAlpha: {
+        if (transparentBar) return 0
+        var a = barDark ? wallpaperTone.darkAlpha : wallpaperTone.lightAlpha
+        return a >= 0 ? a : barPalette.baseAlpha
+    }
+    Behavior on barAlpha { NumberAnimation { duration: Theme.menuBarTransition; easing.type: Easing.InOutCubic } }
 
     function mixColor(light, dark) {
         var t = window.themeDark
@@ -317,16 +332,36 @@ PanelWindow {
                        light.a + (dark.a - light.a) * t)
     }
 
+    // Wallpaper colour the glass leans towards (neutral grey until sampled)
+    property color barTint: wallpaperTone.hasTint ? wallpaperTone.tint : Qt.rgba(0.5, 0.5, 0.5, 1)
+    Behavior on barTint { ColorAnimation { duration: Theme.menuBarTransition; easing.type: Easing.InOutCubic } }
+
+    function tintGrey(grey, amount) {
+        var t = window.barTint
+        return Qt.rgba(grey + (t.r - grey) * amount, grey + (t.g - grey) * amount,
+                       grey + (t.b - grey) * amount, 1)
+    }
+
+    function grey(level, alpha) {
+        return Qt.rgba(level, level, level, alpha)
+    }
+
     QtObject {
         id: barTheme
+        readonly property var light: Theme.menuBarLight
+        readonly property var dark: Theme.menuBarDark
+        // Palette grey tinted by the wallpaper, so the glass takes on the desktop's
+        // colour instead of washing it out to flat grey
         readonly property color background: {
-            var c = window.mixColor(Qt.rgba(0.97, 0.97, 0.98, 1), Qt.rgba(0.12, 0.12, 0.13, 1))
+            var amount = wallpaperTone.hasTint ? 1 : 0
+            var c = window.mixColor(window.tintGrey(light.background, light.tintAmount * amount),
+                                    window.tintGrey(dark.background, dark.tintAmount * amount))
             return Qt.rgba(c.r, c.g, c.b, window.barAlpha)
         }
-        readonly property color hairline: window.mixColor(Qt.rgba(0, 0, 0, 0.08), Qt.rgba(1, 1, 1, 0.08))
-        readonly property color foreground: window.mixColor(Qt.rgba(0.11, 0.11, 0.12, 1), Qt.rgba(0.93, 0.93, 0.95, 1))
-        readonly property color hover: window.mixColor(Qt.rgba(0, 0, 0, 0.08), Qt.rgba(1, 1, 1, 0.13))
-        readonly property color critical: "#ff453a"
+        readonly property color hairline: window.mixColor(window.grey(0, light.hairline), window.grey(1, dark.hairline))
+        readonly property color foreground: window.mixColor(window.grey(light.text, 1), window.grey(dark.text, 1))
+        readonly property color hover: window.mixColor(window.grey(0, light.hover), window.grey(1, dark.hover))
+        readonly property color critical: Theme.menuBarCritical
     }
 
     QtObject {
@@ -996,7 +1031,7 @@ PanelWindow {
                 height: 1
                 color: barTheme.hairline
                 opacity: window.transparentBar ? 0 : 1
-                Behavior on opacity { NumberAnimation { duration: 420; easing.type: Easing.InOutCubic } }
+                Behavior on opacity { NumberAnimation { duration: Theme.menuBarTransition; easing.type: Easing.InOutCubic } }
             }
 
             Row {

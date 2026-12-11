@@ -31,4 +31,25 @@ QtObject {
     // Menu bar sizes (top bar only; control center uses its own scale)
     readonly property int menuTextSize: 14
     readonly property int menuIconSize: 14
+
+    // ── Adaptive menu bar glass ──────────────────────────────────────────────
+    // The bar is a translucent tint over the (compositor-blurred) wallpaper.
+    // Light mode: frosted light glass, dark text. Dark mode: smoked charcoal
+    // glass, light text. Grey levels are sRGB 0–1; tintAmount pulls the glass
+    // towards the wallpaper's average colour; baseAlpha is the opacity on calm
+    // wallpapers, raised (up to menuBarMaxAlpha) only when contrast needs it.
+    readonly property var menuBarLight: ({
+        background: 0.96, tintAmount: 0.35, baseAlpha: 0.30,
+        text: 0.11, hairline: 0.08, hover: 0.08
+    })
+    readonly property var menuBarDark: ({
+        background: 0.11, tintAmount: 0.28, baseAlpha: 0.34,
+        text: 0.94, hairline: 0.09, hover: 0.14
+    })
+    readonly property real menuBarMaxAlpha: 0.72
+    // Short medium-weight labels: the large-text contrast threshold is enough
+    readonly property real menuBarMinContrast: 3.0
+    readonly property color menuBarCritical: "#ff453a"
+    // Theme / wallpaper changes fade colours and opacity over this many ms
+    readonly property int menuBarTransition: 250
 }

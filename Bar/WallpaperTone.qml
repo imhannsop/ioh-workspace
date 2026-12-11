@@ -15,20 +15,29 @@ Item {
     property real screenHeight: 1080
     property real barHeight: 32
 
-    // Palette the bar uses (sRGB grey levels) and its default background opacities
-    property real lightBackground: 0.97
-    property real lightText: 0.11
-    property real lightBaseAlpha: 0.58
-    property real darkBackground: 0.12
-    property real darkText: 0.93
-    property real darkBaseAlpha: 0.50
-    property real maxAlpha: 0.86
-    property real minContrast: 4.5
+    // Palette (from Theme) the results are computed for
+    readonly property real lightBackground: Theme.menuBarLight.background
+    readonly property real lightText: Theme.menuBarLight.text
+    readonly property real lightBaseAlpha: Theme.menuBarLight.baseAlpha
+    readonly property real lightTintAmount: Theme.menuBarLight.tintAmount
+    readonly property real darkBackground: Theme.menuBarDark.background
+    readonly property real darkText: Theme.menuBarDark.text
+    readonly property real darkBaseAlpha: Theme.menuBarDark.baseAlpha
+    readonly property real darkTintAmount: Theme.menuBarDark.tintAmount
+    readonly property real maxAlpha: Theme.menuBarMaxAlpha
+    readonly property real minContrast: Theme.menuBarMinContrast
 
     // Results
     property int tone: 0                 // 0 unknown, 1 light wallpaper, 2 dark wallpaper
     property int transparentTone: 0      // same, judged with no bar background at all
-    property real backgroundAlpha: -1    // -1 = use the palette default
+    // Opacity each palette needs over this wallpaper (-1 = unknown, use baseAlpha),
+    // and whether it reaches minContrast at all within maxAlpha
+    property real lightAlpha: -1
+    property real darkAlpha: -1
+    property bool lightReadable: true
+    property bool darkReadable: true
+    property bool hasTint: false
+    property color tint: "#808080"       // average colour of the strip behind the bar (sRGB)
     property string wallpaperPath: ""
     property string cacheDir: ""
 
@@ -41,7 +50,25 @@ Item {
         if (root.tone !== 0) console.info("WallpaperTone[" + root.output + "]: " + reason + ", using system theme")
         root.tone = 0
         root.transparentTone = 0
-        root.backgroundAlpha = -1
+        root.lightAlpha = -1
+        root.darkAlpha = -1
+        root.lightReadable = true
+        root.darkReadable = true
+        root.hasTint = false
+    }
+
+    function srgb(l) {
+        return l <= 0.0031308 ? l * 12.92 : 1.055 * Math.pow(l, 1 / 2.4) - 0.055
+    }
+
+    function luminance(r, g, b) {
+        return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+    }
+
+    // Palette grey pulled towards the wallpaper colour (sRGB components)
+    function tinted(grey, amount) {
+        var t = root.tint
+        return [grey + (t.r - grey) * amount, grey + (t.g - grey) * amount, grey + (t.b - grey) * amount]
     }
 
     function linear(c) {
@@ -65,45 +92,48 @@ Item {
 
     function evaluate(data) {
         var lums = []
+        var sr = 0, sg = 0, sb = 0
         for (var i = 0; i + 3 < data.length; i += 4) {
             if (data[i + 3] < 8) continue
-            var l = 0.2126 * linear(data[i] / 255) + 0.7152 * linear(data[i + 1] / 255)
-                  + 0.0722 * linear(data[i + 2] / 255)
-            lums.push(l)
+            var r = linear(data[i] / 255), g = linear(data[i + 1] / 255), b = linear(data[i + 2] / 255)
+            sr += r; sg += g; sb += b
+            lums.push(0.2126 * r + 0.7152 * g + 0.0722 * b)
         }
         if (lums.length === 0) { root.fail("empty sample"); return }
+        // Average in linear light, like the blur the compositor puts behind the bar
+        root.tint = Qt.rgba(srgb(sr / lums.length), srgb(sg / lums.length), srgb(sb / lums.length), 1)
+        root.hasTint = true
         lums.sort(function (a, b) { return a - b })
-        var darkest = lums[Math.floor(lums.length * 0.1)]
-        var brightest = lums[Math.min(lums.length - 1, Math.floor(lums.length * 0.9))]
-
-        var lb = linear(root.lightBackground), lt = linear(root.lightText)
-        var db = linear(root.darkBackground), dt = linear(root.darkText)
-
-        // Typical contrast each palette would get over this wallpaper.
-        // Median, not mean: a few bright spots shouldn't flip a mostly dark wallpaper
+        // Quartiles rather than extremes: the compositor blur averages out small
+        // bright or dark spots, so only broad areas threaten readability
+        var darkest = lums[Math.floor(lums.length * 0.25)]
+        var brightest = lums[Math.min(lums.length - 1, Math.floor(lums.length * 0.75))]
         var median = lums[Math.floor(lums.length / 2)]
-        var lightMix = root.lightBaseAlpha * lb + (1 - root.lightBaseAlpha) * median
-        var darkMix = root.darkBaseAlpha * db + (1 - root.darkBaseAlpha) * median
-        var useLight = contrast(lightMix, lt) >= contrast(darkMix, dt)
 
-        // Raise opacity just enough for the worst 10 % of the strip (busy wallpapers)
-        var alpha
-        if (useLight) {
-            var minBg = root.minContrast * (lt + 0.05) - 0.05
-            alpha = darkest >= minBg ? root.lightBaseAlpha : (minBg - darkest) / Math.max(0.001, lb - darkest)
-            alpha = Math.max(root.lightBaseAlpha, Math.min(root.maxAlpha, alpha))
-        } else {
-            var maxBg = (dt + 0.05) / root.minContrast - 0.05
-            alpha = brightest <= maxBg ? root.darkBaseAlpha : (brightest - maxBg) / Math.max(0.001, brightest - db)
-            alpha = Math.max(root.darkBaseAlpha, Math.min(root.maxAlpha, alpha))
-        }
+        var lc = tinted(root.lightBackground, root.lightTintAmount)
+        var dc = tinted(root.darkBackground, root.darkTintAmount)
+        var lb = luminance(lc[0], lc[1], lc[2]), lt = linear(root.lightText)
+        var db = luminance(dc[0], dc[1], dc[2]), dt = linear(root.darkText)
 
-        root.tone = useLight ? 1 : 2
+        // Light glass: lift the darker parts of the strip until dark text has contrast
+        var minBg = root.minContrast * (lt + 0.05) - 0.05
+        var la = darkest >= minBg ? 0 : (minBg - darkest) / Math.max(0.001, lb - darkest)
+        // Dark glass: smoke the brighter parts until light text has contrast
+        var maxBg = (dt + 0.05) / root.minContrast - 0.05
+        var da = brightest <= maxBg ? 0 : (brightest - maxBg) / Math.max(0.001, brightest - db)
+
+        root.lightReadable = la <= root.maxAlpha
+        root.darkReadable = da <= root.maxAlpha
+        root.lightAlpha = Math.max(root.lightBaseAlpha, Math.min(root.maxAlpha, la))
+        root.darkAlpha = Math.max(root.darkBaseAlpha, Math.min(root.maxAlpha, da))
+
+        // Palette that needs the least glass over this wallpaper
+        root.tone = la - root.lightBaseAlpha <= da - root.darkBaseAlpha ? 1 : 2
         // No background: text sits straight on the wallpaper strip
         root.transparentTone = contrast(median, lt) >= contrast(median, dt) ? 1 : 2
-        root.backgroundAlpha = alpha
-        console.info("WallpaperTone[" + root.output + "]: " + (useLight ? "light" : "dark")
-                     + " (median " + median.toFixed(3) + ", alpha " + alpha.toFixed(2) + ")")
+        console.info("WallpaperTone[" + root.output + "]: median " + median.toFixed(3)
+                     + ", light alpha " + root.lightAlpha.toFixed(2) + (root.lightReadable ? "" : " (unreadable)")
+                     + ", dark alpha " + root.darkAlpha.toFixed(2) + (root.darkReadable ? "" : " (unreadable)"))
     }
 
     // Locate awww's (or legacy swww's) versioned cache directory once
